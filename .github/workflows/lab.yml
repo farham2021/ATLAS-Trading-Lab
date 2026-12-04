@@ -1,0 +1,53 @@
+name: Paper trading lab
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Laboratory operation
+        required: true
+        default: validate
+        type: choice
+        options: [validate, start, tick]
+  push:
+    branches: [main]
+    paths: [engine.py, lab.py, market.py, test_lab.py, .github/workflows/lab.yml, index.html]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+concurrency:
+  group: atlas-paper-journal
+  cancel-in-progress: false
+permissions: {}
+jobs:
+  lab:
+    if: github.repository == 'farham2021/ATLAS-Trading-Lab' && github.event.repository.private == false && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    outputs:
+      finished: ${{ steps.engine.outputs.finished }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: python3 -m unittest -v test_lab
+      - name: Validate deployment and advance the paper journal
+        id: engine
+        env:
+          LAB_MODE: ${{ inputs.mode || (github.event_name == 'push' && 'validate') || 'tick' }}
+        run: |
+          git config user.name "ATLAS Paper Lab"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 lab.py "$LAB_MODE"
+  stop-scheduler:
+    if: needs.lab.outputs.finished == 'true'
+    needs: lab
+    permissions:
+      actions: write
+    runs-on: ubuntu-latest
+    steps:
+      - name: End future paper runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow disable lab.yml --repo "$GITHUB_REPOSITORY"
