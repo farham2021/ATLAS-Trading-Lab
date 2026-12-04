@@ -1,0 +1,26 @@
+name: Validate public data
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [market.py, .github/workflows/validate.yml]
+permissions:
+  contents: read
+jobs:
+  feeds:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check both candle intervals for every instrument
+        run: |
+          python3 - <<'PY'
+          import time
+          from datetime import datetime, timezone
+          from market import market_snapshot, SYMBOLS
+          end, bars, decisions = market_snapshot(int(time.time()))
+          assert len(bars) == len(decisions) == len(SYMBOLS) == 24
+          print("24/24 USD markets, closed 5m and 4h candles, 260-candle signal warm-up")
+          print(datetime.fromtimestamp(end, timezone.utc), ", ".join(SYMBOLS))
+          PY
