@@ -3,3 +3,5 @@
 {"assets":24,"at":1796437892,"backup_read":true,"bars_at":1796437800,"id":3,"run":"47468040641","type":"VALIDATE"}
 {"at":1796468783,"id":4,"interval_seconds":30894,"type":"SCHEDULER_PROBE"}
 {"assets":24,"at":1796468786,"backup_read":true,"bars_at":1796468700,"id":5,"run":"47512728332","type":"VALIDATE"}
+{"assets":24,"at":1796480393,"backup_read":true,"bars_at":1796480100,"id":6,"run":"47529894220","type":"VALIDATE"}
+{"at":1796480393,"cash":4000.0,"end":1797690000,"id":7,"start":1796480400,"type":"ARM"}
