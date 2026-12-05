@@ -1,1 +1,3 @@
 {"assets":24,"at":1796415212,"backup_read":false,"bars_at":1796415000,"id":1,"run":"47416371586","type":"VALIDATE"}
+{"at":1796437889,"id":2,"interval_seconds":null,"type":"SCHEDULER_PROBE"}
+{"assets":24,"at":1796437892,"backup_read":true,"bars_at":1796437800,"id":3,"run":"47468040641","type":"VALIDATE"}
