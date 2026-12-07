@@ -13,6 +13,8 @@ on:
     paths: [engine.py, lab.py, market.py, test_lab.py, .github/workflows/lab.yml, index.html]
   schedule:
     - cron: '7,22,37,52 * * * *'
+    # Guarded rescue: runs only if the existing recorded heartbeat/cursor is late.
+    - cron: '12,42 * * * *'
 concurrency:
   group: atlas-paper-journal
   cancel-in-progress: false
@@ -32,10 +34,44 @@ jobs:
           ref: main
           fetch-depth: 0
       - run: python3 -m unittest -v test_lab
+      - name: Check recorded laboratory health and rescue eligibility
+        id: health
+        env:
+          TRIGGER_SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          python3 - <<'PY'
+          import json, os, time
+          from pathlib import Path
+          from engine import restore
+          path=Path("data/state.json")
+          rescue=os.environ.get("TRIGGER_SCHEDULE")=="12,42 * * * *"
+          proceed=True
+          active=False
+          if path.exists():
+              state,_=restore("data")
+              active=state["status"]=="ACTIVE"
+              if active:
+                  now=int(time.time())
+                  obs_age=now-int(state.get("observed") or 0)
+                  cursor_age=now-int(state.get("cursor") or 0)
+                  print(f"LAB_HEALTH observation_age={obs_age}s cursor_age={cursor_age}s")
+                  if max(obs_age,cursor_age)>1800:
+                      print("::warning::Paper laboratory processing delayed; attempting normal prospective recovery without replaying missed entries")
+                  if rescue and max(obs_age,cursor_age)<=1200:
+                      proceed=False
+              elif rescue:
+                  proceed=False
+          elif rescue:
+              proceed=False
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              print("proceed="+str(proceed).lower(),file=out)
+              print("active="+str(active).lower(),file=out)
+          PY
       - name: Validate deployment and advance the paper journal
+        if: steps.health.outputs.proceed == 'true'
         id: engine
         env:
-          LAB_MODE: ${{ inputs.mode || (github.event_name == 'push' && 'validate') || 'tick' }}
+          LAB_MODE: ${{ inputs.mode || (github.event_name == 'push' && steps.health.outputs.active != 'true' && 'validate') || 'tick' }}
         run: |
           git config user.name "ATLAS Paper Lab"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
