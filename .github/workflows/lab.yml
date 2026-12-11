@@ -5,16 +5,18 @@ on:
       mode:
         description: Laboratory operation
         required: true
-        default: validate
+        default: tick
         type: choice
         options: [validate, start, tick]
   push:
     branches: [main]
-    paths: [engine.py, lab.py, market.py, test_lab.py, .github/workflows/lab.yml, index.html]
+    paths: [engine.py, lab.py, market.py, test_lab.py, .github/workflows/lab.yml, index.html, ops/recovery-request.json]
+  repository_dispatch:
+    types: [atlas-lab-rescue]
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '9,24,39,54 * * * *'
     # Guarded rescue: runs only if the existing recorded heartbeat/cursor is late.
-    - cron: '12,42 * * * *'
+    - cron: '14,44 * * * *'
 concurrency:
   group: atlas-paper-journal
   cancel-in-progress: false
@@ -44,7 +46,7 @@ jobs:
           from pathlib import Path
           from engine import restore
           path=Path("data/state.json")
-          rescue=os.environ.get("TRIGGER_SCHEDULE")=="12,42 * * * *"
+          rescue=os.environ.get("TRIGGER_SCHEDULE")=="14,44 * * * *"
           proceed=True
           active=False
           if path.exists():
